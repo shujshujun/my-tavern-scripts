@@ -1,0 +1,78 @@
+{
+  "version": "0.92.7",
+  "tag": "rq0.92.7",
+  "sourceCommit": "964b04f3160e76543b15981c290f16f6d11348e9",
+  "files": {
+    "dist/人妻公寓/界面/客户端/index.html": {
+      "bytes": 2401445,
+      "sha256": "fe52e19acd593bff0e9810cd7a5107207a7ca86247cb894c8306b758f38b492c"
+    },
+    "dist/人妻公寓/脚本/游戏逻辑/index.js": {
+      "bytes": 3071432,
+      "sha256": "3a3019c6384a2eb4b9b60d7ff0867de5859495886b6c45eef813570cc9ed407d"
+    },
+    "dist/人妻公寓/人妻公寓.json": {
+      "bytes": 104276,
+      "sha256": "fadf70703d6529a19d0146a79bb7dbd0991ee08ab4adbc5e9229ed00b78f4389"
+    },
+    "dist/人妻公寓/人妻公寓.png": {
+      "bytes": 2397135,
+      "sha256": "790b606a64893463a4379df0ec8a7fb4b5593582f4f09ab17d0ee9604183e268"
+    }
+  },
+  "checks": {
+    "test": true,
+    "lint": true,
+    "typeCheck": true,
+    "vueTypeCheck": true,
+    "build": true,
+    "card": true,
+    "releaseGate": true
+  },
+  "testSummary": {
+    "full": {
+      "tests": 6856,
+      "pass": 6856,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "focused": {
+      "tests": 492,
+      "pass": 492,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": 15
+    },
+    "typeCheckScope": "本角色卡 TypeScript 与 Vue，并加载项目自动导入声明",
+    "preReleaseCampaign": {
+      "source": "同一新档的上轮连续实跑",
+      "highestStageForAll": 5,
+      "individualEndings": 6,
+      "distinctEndings": 5,
+      "grade": "S",
+      "model": "本地固定模型回复",
+      "externalMemoryDatabase": "未接入"
+    }
+  },
+  "buildSummary": {
+    "isolated": {
+      "errors": 0,
+      "warnings": 5,
+      "distUnchanged": true,
+      "sourceUnchanged": true
+    },
+    "formal": {
+      "errors": 0,
+      "warnings": 5,
+      "isolatedBytesIdentical": true,
+      "preservedOtherDistFiles": 83
+    }
+  }
+}
