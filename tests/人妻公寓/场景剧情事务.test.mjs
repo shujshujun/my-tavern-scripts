@@ -451,7 +451,7 @@ test('即时动作必须先取得生成租约，再结算、建票、写回并�
 test('原生酒馆输入和普通游戏输入不能绕过场景专用入口', () => {
   assert.match(index源码, /const 原生等待场景剧情 = [^;]*读取队首场景剧情\(data\.系统\._待发送事件\)/);
   assert.match(index源码, /原生拒绝停止\(楼层/);
-  assert.match(index源码, /已经抵达设计地点，请在游戏界面点“开始本段剧情”/);
+  assert.match(index源码, /已到达剧情地点，请在游戏界面的剧情卡上点选行动/);
   assert.match(index源码, /const 等待剧情 = 读取队首场景剧情\(data\.系统\._待发送事件\)/);
   assert.match(index源码, /eventEmit\('人妻公寓:继续场景剧情', \{ 行动: 行动\.trim\(\) \}\)/);
   assert.match(index源码, /eventOn\('人妻公寓:继续场景剧情'/);

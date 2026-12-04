@@ -49,7 +49,10 @@ test('住户答谢会作为高价强效商品上架，并完成购买到使用�
 
   assert.equal(道具表.住户答谢会.价格, 1000);
   assert.equal(经济配置.答谢会风闻直降, 25);
-  assert.ok(运作货架?.商品.some(商品 => 商品.id === '住户答谢会'));
+  const 答谢会 = 运作货架?.商品.find(商品 => 商品.id === '住户答谢会');
+  assert.ok(答谢会);
+  assert.match(答谢会.描述, /附近酒店宴会厅/);
+  assert.match(答谢会.描述, /回到使用道具时所在的地点继续/);
 
   const 购买结果 = 购买(data, '住户答谢会');
   assert.equal(购买结果.成功, true);
@@ -59,6 +62,8 @@ test('住户答谢会作为高价强效商品上架，并完成购买到使用�
   const 使用结果 = 使用运作(data, '住户答谢会', null, 1);
   assert.equal(使用结果.变动, true);
   assert.match(使用结果.提示, /风闻 -25/);
+  assert.match(使用结果.提示, /回到使用道具时所在的地点继续/);
+  assert.match(使用结果.事件, /包下宴会厅/);
   assert.equal(data.风闻, 35);
   assert.equal(data.背包.includes('住户答谢会'), false);
 });

@@ -1,15 +1,15 @@
 import { el } from '../资源与皮肤';
 import { 母亲视频通话CG图片 } from '../母亲视频通话资源';
 import { 母亲圆场手机提示, 通话应答, 结束通话 } from '../../交互/父亲通话';
-import { 当前聊天ID } from '../../运行时上下文';
+import { 当前聊天ID, 当前手机数据 } from '../../运行时上下文';
+import { 当前视频通话瓷砖 } from '../../手机剧情瓷砖';
+import { 手机聊天渲染世代仍当前 } from '../会话瞬态';
 import {
   是母亲视频父亲通话,
   母亲视频通话可以发送,
-  母亲视频通话可以发送结束告别,
-  母亲视频通话可以提交最终回答,
   母亲视频通话当前CG,
 } from '../../../母亲视频通话系统';
-import { 读取母亲视频通话草稿, 保存母亲视频通话草稿, 清除母亲视频通话草稿 } from '../母亲视频通话草稿';
+import { 读取母亲视频通话草稿, 清除母亲视频通话草稿 } from '../母亲视频通话草稿';
 import { 渲染头, type 渲染上下文 } from './共享';
 
 /** 父亲通话页：普通楼务语音保持原样；《双重继承》模式在同一小手机内显示视频CG背景。 */
@@ -23,7 +23,7 @@ export function 渲染talk(上下文: 渲染上下文): void {
   const 是母亲视频 = !!data && 是母亲视频父亲通话(data);
   const 视频状态 = 是母亲视频 ? data!.系统._母亲视频通话终幕 : null;
   const 当前CG = 是母亲视频 ? 母亲视频通话当前CG(data) : null;
-  const 草稿聊天ID = 是母亲视频 ? 当前聊天ID() : '';
+  const 草稿聊天ID = 当前聊天ID();
   const 草稿通话标识 = 是母亲视频 ? (视频状态?.标识 ?? '') : '';
   渲染头(
     上下文,
@@ -93,71 +93,63 @@ export function 渲染talk(上下文: 渲染上下文): void {
     屏.appendChild(继续);
   }
 
-  const 终幕已接管输入 = Boolean(是母亲视频 && 视频状态 && ['终幕中', '已完成'].includes(视频状态.状态));
-  if (父亲通话.状态 !== '收尾中' && !终幕已接管输入) {
+  const 终幕已接管输入 = Boolean(视频状态 && ['终幕中', '已完成'].includes(视频状态.状态));
+  if (是母亲视频 && !终幕已接管输入) {
+    const 旧草稿 = 读取母亲视频通话草稿(草稿聊天ID, 草稿通话标识);
+    if (旧草稿) {
+      const 草稿 = el('div', 'rqp-b sys');
+      草稿.textContent = '上次留下的草稿：' + 旧草稿;
+      屏.appendChild(草稿);
+    }
+    const 选项 = 当前视频通话瓷砖(data);
+    if (选项) {
+      const 瓷砖 = el('button', 'rqp-video-ending', 选项.文案) as HTMLButtonElement;
+      瓷砖.addEventListener('click', async () => {
+        if (瓷砖.disabled || !手机聊天渲染世代仍当前(上下文.本次渲染世代) || 当前聊天ID() !== 草稿聊天ID) return;
+        瓷砖.disabled = true;
+        try {
+          if (await 通话应答(选项.行动, 选项.id)) 清除母亲视频通话草稿(草稿聊天ID, 草稿通话标识);
+        } finally {
+          if (手机聊天渲染世代仍当前(上下文.本次渲染世代)) 上下文.重绘();
+        }
+      });
+      屏.appendChild(瓷砖);
+    }
+  } else if (!是母亲视频 && 父亲通话.状态 !== '收尾中') {
     const 行 = el('div', 'rqp-input');
     const ta = el('textarea', '') as HTMLTextAreaElement;
     const 等父亲回复 = 父亲通话.待回复.序号 > 0;
-    const 等现场正文 = Boolean(视频状态 && ['等待现场正文', '正文生成中', '正文失败'].includes(视频状态.状态));
-    const 允许结束告别 = 视频状态?.状态 === '结束衔接' && 母亲视频通话可以发送结束告别(data);
-    const 允许最终回答 = 视频状态?.状态 === '等待最终回答' && 母亲视频通话可以提交最终回答(data);
-    const 可以发送 = !等父亲回复 && (!是母亲视频 || 母亲视频通话可以发送(data) || 允许结束告别 || 允许最终回答);
-    ta.value = 是母亲视频 ? 读取母亲视频通话草稿(草稿聊天ID, 草稿通话标识) : '';
-    if (是母亲视频) ta.maxLength = 8000;
-    ta.placeholder = 等父亲回复
-      ? '等待父亲回应…'
-      : 视频状态?.状态 === '正文失败'
-        ? '请先重新演绎本轮现场正文…'
-        : 等现场正文
-          ? '可以先写草稿，现场收口后再发送…'
-          : 视频状态?.状态 === '结束衔接' && !允许结束告别
-            ? '正在恢复父亲刚才已经保存的最后一句…'
-            : 允许结束告别
-              ? '向父亲说最后一句，让他去登机……'
-              : 视频状态?.状态 === '等待最终回答' && !允许最终回答
-                ? '正在恢复刚才已经保存的最终回答…'
-                : 允许最终回答
-                  ? '亲自回答父亲最后的交接确认…'
-                  : '你准备怎么回答……';
-    // 等待现场正文时允许编辑草稿，但发送按钮保持锁定；父亲回复在途时为避免错发仍完全禁用。
     ta.disabled = 等父亲回复;
-    if (是母亲视频) {
-      ta.addEventListener('input', () => 保存母亲视频通话草稿(草稿聊天ID, 草稿通话标识, ta.value));
-    }
-    const 发钮 = el('button', '', 可以发送 ? '说' : '等') as HTMLButtonElement;
-    发钮.disabled = !可以发送;
-    let 提交中 = false;
-    发钮.addEventListener('click', () => {
+    ta.placeholder = 等父亲回复 ? '等待父亲回应…' : '你准备怎么回答……';
+    const 发钮 = el('button', '', 等父亲回复 ? '等' : '说') as HTMLButtonElement;
+    发钮.disabled = 等父亲回复;
+    const 瓷砖 = el('button', 'rqp-video-ending', '回应父亲的近况') as HTMLButtonElement;
+    async function 提交通话(文: string) {
+      if (!文.trim() || 发钮.disabled || !手机聊天渲染世代仍当前(上下文.本次渲染世代) || 当前聊天ID() !== 草稿聊天ID ||
+        当前手机数据()?.系统._父亲通话.标识 !== 父亲通话!.标识) return;
+      瓷砖.disabled = 发钮.disabled = ta.disabled = true;
       const 原文 = ta.value;
-      const 文 = 原文.trim();
-      if (!文 || 提交中) return;
-      提交中 = true;
-      发钮.disabled = true;
-      ta.disabled = true;
-      if (是母亲视频) 清除母亲视频通话草稿(草稿聊天ID, 草稿通话标识);
       ta.value = '';
-      void 通话应答(文).then(成功 => {
-        if (成功) return;
-        提交中 = false;
-        ta.disabled = 等父亲回复;
-        ta.value = 原文;
-        if (是母亲视频) 保存母亲视频通话草稿(草稿聊天ID, 草稿通话标识, 原文);
-        发钮.disabled = !可以发送;
-      });
-    });
+      try {
+        if (!(await 通话应答(文.trim()))) ta.value = 原文;
+      } finally {
+        if (手机聊天渲染世代仍当前(上下文.本次渲染世代)) 瓷砖.disabled = 发钮.disabled = ta.disabled = false;
+      }
+    }
+    发钮.addEventListener('click', () => void 提交通话(ta.value));
     ta.addEventListener('keydown', ev => {
       if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
       ev.preventDefault();
-      if (!发钮.disabled && ta.value.trim()) 发钮.click();
+      发钮.click();
     });
+    瓷砖.addEventListener('click', () => void 提交通话('家里和公寓我都在照看，你放心。'));
+    if (!等父亲回复) 屏.appendChild(瓷砖);
+    const 挂 = el('button', '', '挂断') as HTMLButtonElement;
+    挂.style.background = '#fa5151';
+    挂.addEventListener('click', () => void 结束通话());
     行.appendChild(ta);
     行.appendChild(发钮);
-    if (!是母亲视频) {
-      const 挂 = el('button', '', '挂断') as HTMLButtonElement;
-      挂.style.background = '#fa5151';
-      挂.addEventListener('click', () => void 结束通话());
-      行.appendChild(挂);
-    }
+    行.appendChild(挂);
     屏.appendChild(行);
   }
   体.scrollTop = 体.scrollHeight;

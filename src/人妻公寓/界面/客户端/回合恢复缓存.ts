@@ -4,6 +4,8 @@
  * 刷新后的 UI 恢复；聊天 ID、末楼与消息签名三者必须同时匹配，避免跨聊天／跨分支重放。
  */
 
+import type { 现场瓷砖凭据 } from '../../脚本/游戏逻辑/剧情行动瓷砖';
+
 export interface 回合恢复存储 {
   getItem(键: string): string | null;
   setItem(键: string, 值: string): void;
@@ -13,6 +15,7 @@ export interface 回合恢复存储 {
 export interface 回合恢复记录 {
   聊天ID: string;
   行动: string;
+  瓷砖?: 现场瓷砖凭据;
   锚楼: number;
   锚签名: string;
   /** 共享时间线世代；切聊／swipe／删楼即使回到同楼同文本也会变化。 */
@@ -45,7 +48,12 @@ function 规范记录(值: unknown): 回合恢复记录 | null {
   if (!聊天ID || !行动 || typeof 锚楼 !== 'number' || !Number.isInteger(锚楼) || 锚楼 < 0) return null;
   if (typeof 时间线世代 !== 'number' || !Number.isInteger(时间线世代) || 时间线世代 < 0) return null;
   if (typeof 记录时间 !== 'number' || !Number.isFinite(记录时间) || 记录时间 < 0) return null;
-  return { 聊天ID, 行动, 锚楼, 锚签名, 时间线世代, 记录时间 };
+  const 记录 = { 聊天ID, 行动, 锚楼, 锚签名, 时间线世代, 记录时间 };
+  if (值.瓷砖 === undefined) return 记录;
+  const 票 = 值.瓷砖;
+  if (!是对象(票) || typeof 票.id !== 'string' || !票.id || typeof 票.地点 !== 'string' || !票.地点 ||
+    票.楼 !== 锚楼 || typeof 票.时段 !== 'number' || !Number.isInteger(票.时段)) return null;
+  return { ...记录, 瓷砖: { id: 票.id, 地点: 票.地点, 楼: 锚楼, 时段: 票.时段 } };
 }
 
 function 读缓存表(存储: 回合恢复存储): 回合恢复缓存表 {

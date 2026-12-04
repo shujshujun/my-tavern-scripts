@@ -831,7 +831,13 @@
             >
               检查登场地点
             </button>
-            <span v-else-if="场景剧情等待回应" class="scene-story-response-hint">请在下方输入你的具体回应</span>
+            <div v-else-if="剧情可选瓷砖.length && (场景剧情在目标地点 || 场景剧情旧档可认领)" class="scene-choice-tiles">
+              <button v-for="项 in 剧情可选瓷砖" :key="项.id" type="button" class="btn scene-choice-tile"
+                :disabled="发送中 || 界面事务提交中" @click="选择剧情行动(项.id)">
+                {{ 已选剧情瓷砖 ? '重试 · ' : '' }}{{ 项.文案 }}
+              </button>
+            </div>
+            <p v-else-if="场景剧情在目标地点 && 场景剧情状态?.需要玩家回应" class="scene-hint">这一步缺少所需的剧情记录，请查看线路进展。</p>
             <button
               v-else-if="场景剧情在目标地点"
               type="button"
@@ -869,7 +875,7 @@
             <em>场景已锁定</em>
           </header>
           <p>
-            这段前置必须留在{{ 录像带前置场景名 }}继续。请在输入框回应当前人物；生成失败时仍在原地重试，不能切换地点。
+            这段前置必须留在{{ 录像带前置场景名 }}继续。点击现场行动继续。生成失败时可以在这里重试。
           </p>
         </section>
 
@@ -1037,6 +1043,12 @@
           @abort="安全退出录像带V4"
         />
 
+        <div v-if="现场剧情瓷砖.length" class="scene-choice-tiles" aria-label="现场剧情行动">
+          <button v-for="项 in 现场剧情瓷砖" :key="项.id" class="btn scene-choice-tile" type="button"
+            :disabled="发送中 || 界面事务提交中 || (静音会议待散会选择 && !静音会议会后选择合法)"
+            @click="点击现场剧情(项)">{{ 项.文案 }}</button>
+        </div>
+
         <MuteMeetingAfter
           :waiting-dismiss="静音会议待散会选择"
           :free-waiting="静音会议自由待选择"
@@ -1061,7 +1073,7 @@
           <RoundInput
             v-if="!双重继承最终收束锁"
             ref="回合输入"
-            :open="可输入 && !偷窥决策中"
+            :open="可输入 && !偷窥决策中 && !现场剧情瓷砖.some(现场行动要求点选)"
             :text="输入文本"
             :sending="发送中 || Boolean(场景剧情准备锁)"
             :preface-writing="由头写入中"
@@ -1439,7 +1451,8 @@ import {
 } from '../../stageConfig';
 import { 解析绝对时段 } from '../../周作息';
 import { 从酒馆原始提示词构造快照 } from '../../提示词快照';
-import { 读取消息提示词记录 } from '../../生成提示词记录';
+import { 列出剧情行动瓷砖, 列出现场剧情瓷砖, 现场行动要求点选, type 现场瓷砖凭据 } from '../../脚本/游戏逻辑/剧情行动瓷砖';
+import { 读取消息提示词记录, 读取提示词聊天头 } from '../../生成提示词记录';
 import { 读取酒馆提示词记录 } from '../../酒馆提示词读取';
 import { 丈夫在楼, 妻位置推算 } from '../../脚本/游戏逻辑/楼层时钟';
 import { 余波有冻结效力 } from '../../脚本/游戏逻辑/冷落系统';
@@ -2389,8 +2402,7 @@ const 可用由头 = computed(() => {
 const 可输入 = computed(() => {
   if (安若妍H7决策中.value) return false;
   if (场景剧情活动.value || 场景剧情旧档可认领.value) return false;
-  // 只有明确要求玩家回应的等待票开放输入；其余到场票使用专用“开始本段剧情”按钮。
-  if (场景剧情等待当前处理.value) return 场景剧情等待回应.value;
+  if (场景剧情等待当前处理.value) return false;
   const id = 当前房间.value;
   if (!id) return false;
   if (静音会议中.value) {
@@ -3339,8 +3351,7 @@ const 自然进度待识别 = computed(() => {
   const ctx = 记录?.提交上下文;
   if (!ctx || 记录.技术状态 === '已识别' || ctx.时段 !== data.value.系统._绝对时段) return false;
   try { if (ctx.楼层 !== getLastMessageId()) return false; } catch { return false; }
-  return 记录.请求.类别 === '冷落安抚' ||
-    (data.value.系统._场景剧情事务.id === ctx.事务ID && data.value.系统._场景剧情事务.状态 === '待续');
+  return 记录.请求.类别 === '冷落安抚';
 });
 async function 重新识别自然对话() {
   if (自然识别中.value || 发送中.value) return;
@@ -3371,7 +3382,13 @@ const 场景剧情在目标地点 = computed(() => {
   return 目标 !== null && 目标 === 当前场景剧情标识.value;
 });
 const 场景剧情等待当前处理 = computed(() => Boolean(等待场景剧情状态.value && 场景剧情在目标地点.value));
-const 场景剧情等待回应 = computed(() => Boolean(场景剧情等待当前处理.value && 等待场景剧情状态.value?.需要玩家回应));
+const 已选剧情瓷砖 = computed(() => data.value.系统._场景剧情事务.瓷砖选择);
+const 剧情可选瓷砖 = computed(() => {
+  const 票 = 场景剧情状态.value;
+  if (!票) return [];
+  const 全部 = 列出剧情行动瓷砖(data.value, 票.内容, 票.标题);
+  return 已选剧情瓷砖.value ? 全部.filter(项 => 项.id === 已选剧情瓷砖.value) : 全部;
+});
 const 场景剧情连续锁场 = computed(() => Boolean(场景剧情等待当前处理.value && 等待场景剧情状态.value?.连续锁场));
 const 场景剧情未知旧档等待 = computed(() =>
   Boolean(等待场景剧情状态.value?.目标场景 === null && !场景剧情是入住等待.value),
@@ -3554,12 +3571,33 @@ const 场景剧情锁定说明 = computed(() => {
       : `「${状态.标题}」必须回到${场景剧情目标名.value}继续；旧请求不会在其他地点改演。`;
   }
   if (状态.目标场景 === null) return `旧记录「${状态.标题}」没有可靠的原场景，系统不会擅自改演。`;
-  if (场景剧情等待回应.value)
-    return `「${状态.标题}」已到触发地点，正在等你的具体回应；也可以确认离开，让它留在原地等待。`;
+  if (场景剧情在目标地点.value && 剧情可选瓷砖.value.length) return '选择你在这一幕的行动。';
   if (场景剧情在目标地点.value)
     return `「${状态.标题}」已到触发地点，请单独完成这一段；离开只会让它留在原地，不会改演到别处。`;
   return `「${状态.标题}」正在等待${场景剧情目标名.value}；当前互动不会被它插入。`;
 });
+
+const 现场剧情瓷砖 = computed(() => {
+  if (!data.value?.系统 || !当前房间.value || 场景剧情等待当前处理.value || (前台硬决策中.value && !静音会议待散会选择.value)) return [];
+  if (录像带V4中.value || 母亲视频终幕已接通.value || 双重继承最终收束锁.value || (静音会议中.value && !可输入.value)) return [];
+  return 列出现场剧情瓷砖(data.value, 当前房间.value).filter(项 => !项.安抚门牌 || (可输入.value && 妻在玩家身边(项.安抚门牌)));
+});
+function 点击现场剧情(项: (typeof 现场剧情瓷砖.value)[number]) {
+  if (!当前房间.value || !现场剧情瓷砖.value.some(当前 => 当前.id === 项.id)) return;
+  const 凭据 = { id: 项.id, 地点: 当前房间.value, 楼: getLastMessageId(), 时段: data.value.系统._绝对时段 };
+  if (项.安抚门牌) void 提交房间行动(项.行动, 凭据);
+  else 发出(项.行动, 凭据);
+}
+
+function 选择剧情行动(选择: string) {
+  const 票 = 场景剧情状态.value;
+  if (!票 || 发送中.value || !剧情可选瓷砖.value.some(项 => 项.id === 选择)) return;
+  const 认领旧档 = 场景剧情旧档可认领.value;
+  if (!场景剧情在目标地点.value && !认领旧档) return;
+  if (认领旧档 && !window.confirm(`旧档没有记录原地点。要在${当前房间名.value || '楼道'}恢复这段剧情吗？`)) return;
+  const 瓷砖 = { id: 票.id, 内容: 票.内容, 请求世代: 票.请求世代, 选择 };
+  void 提交界面事务(() => eventEmit('人妻公寓:继续场景剧情', { 瓷砖, 认领旧档 }), true);
+}
 
 function 继续场景剧情() {
   if (发送中.value || !场景剧情状态.value || !场景剧情在目标地点.value) return;
@@ -3729,27 +3767,23 @@ const 取消后自动重试 = ref(false);
 const 可重掷 = ref(false);
 const 隔离可重掷 = ref(false);
 const 键盘打开 = ref(false);
-const 当前资源门槛 = computed(() => {
-  const 文本 = 输入文本.value.trim();
+function 查询行动资源门槛(文本: string) {
   const 系统 = data.value.系统;
   const 免资源 = Boolean(场景剧情活动.value || 场景剧情等待当前处理.value || 系统._特殊场景.id || 静音会议正式中.value);
   return 免资源 || !文本 ? { 可行动: true, 种类: '精力' as const, 提示: '' } : 行动资源门槛(data.value, 文本);
-});
-const 当前行动可提交 = computed(
-  () =>
-    !!输入文本.value.trim() &&
-    当前资源门槛.value.可行动 &&
-    !场景剧情活动.value &&
-    !场景剧情准备锁.value &&
-    !场景剧情未知旧档等待.value &&
-    (!场景剧情等待当前处理.value || 场景剧情等待回应.value) &&
-    (!静音会议待散会选择.value || 静音会议会后选择合法.value),
-);
+}
+const 当前资源门槛 = computed(() => 查询行动资源门槛(输入文本.value.trim()));
+function 允许提交行动(文本: string) {
+  return !!文本 && 查询行动资源门槛(文本).可行动 && !场景剧情活动.value &&
+    !场景剧情准备锁.value && !场景剧情未知旧档等待.value && !场景剧情等待当前处理.value &&
+    (!静音会议待散会选择.value || 静音会议会后选择合法.value);
+}
+const 当前行动可提交 = computed(() => 允许提交行动(输入文本.value.trim()));
 const 发送按钮文案 = computed(() =>
   场景剧情活动.value
     ? '使用重试按钮'
     : 场景剧情等待当前处理.value
-      ? '回应剧情'
+      ? '选择剧情行动'
       : 场景剧情准备锁.value
         ? '正在准备剧情'
         : 静音会议待散会选择.value
@@ -3798,12 +3832,12 @@ function 当前回合恢复上下文(): 回合恢复上下文 | null {
   };
 }
 
-function 保存待恢复行动(行动: string): void {
+function 保存待恢复行动(行动: string, 瓷砖?: 现场瓷砖凭据): void {
   const 存储 = 取回合恢复存储();
   const 上下文 = 当前回合恢复上下文();
   const 文本 = 行动.trim();
   if (!存储 || !上下文 || !文本) return;
-  保存回合恢复记录(存储, { ...上下文, 行动: 文本, 记录时间: Date.now() });
+  保存回合恢复记录(存储, { ...上下文, 行动: 文本, 瓷砖, 记录时间: Date.now() });
 }
 
 function 读取待恢复行动(): string {
@@ -3998,7 +4032,7 @@ function 确认失控收尾(): void {
 }
 
 /** 发出一条行动(输入框与行动选项按钮共用) */
-function 发出(文本: string) {
+function 发出(文本: string, 瓷砖?: 现场瓷砖凭据) {
   文本 = 文本.trim();
   if (!文本 || 发送中.value || 场景移动中) return;
   if (偷窥决策中.value) {
@@ -4009,11 +4043,10 @@ function 发出(文本: string) {
     弹提示('当前场景剧情已经开始，请使用“重试本段剧情”继续，不要用新行动改写它。');
     return;
   }
-  if (场景剧情等待当前处理.value && !场景剧情等待回应.value) {
-    弹提示('这段剧情已经到达设计地点，请使用“开始本段剧情”按钮，不要用普通行动替代。');
+  if (场景剧情等待当前处理.value) {
+    弹提示('请在剧情卡上选择行动。');
     return;
   }
-  const 是场景剧情回应 = 场景剧情等待回应.value;
   const 系统 = data.value.系统;
   if (!系统._待发送事件 && !系统._特殊场景.id && !静音会议正式中.value) {
     const 门槛 = 行动资源门槛(data.value, 文本);
@@ -4034,31 +4067,32 @@ function 发出(文本: string) {
   发送中.value = true;
   待重试行动.value = 文本;
   失败行动.value = '';
-  保存待恢复行动(文本);
+  保存待恢复行动(文本, 瓷砖);
   流式段.value = [];
   // 乐观渲染:玩家行动先上卷轴,回合完成后由楼层数据重建
   卷轴.value.push({ 谁: '玩家', 文本: [文本.replace(/\n+/g, ' ')] });
   void 滚到底();
-  if (是场景剧情回应) {
-    eventEmit('人妻公寓:继续场景剧情', { 行动: 文本 });
-  } else if (静音会议待散会选择.value) {
+  if (静音会议待散会选择.value) {
     eventEmit('人妻公寓:静音会议散会', {
       行动: 文本,
       会后妻: [...静音会议会后选择.value],
     });
   } else {
-    eventEmit('人妻公寓:玩家行动', 文本);
+    eventEmit('人妻公寓:玩家行动', 文本, 瓷砖);
   }
 }
 
 async function 发送() {
-  let 文本 = 输入文本.value.trim();
-  if (!文本 || 发送中.value || 由头写入中.value || 场景移动中 || !当前行动可提交.value) return;
+  await 提交房间行动(输入文本.value.trim());
+}
+
+async function 提交房间行动(文本: string, 瓷砖?: 现场瓷砖凭据) {
+  if (!文本 || 发送中.value || 由头写入中.value || 场景移动中 || !允许提交行动(文本)) return;
   const 提交时间线身份 = 当前行动选项时间线身份();
   const 提交房间 = 当前房间.value;
-  输入文本.value = '';
+  if (!瓷砖) 输入文本.value = '';
   if (场景剧情等待当前处理.value) {
-    发出(文本);
+    发出(文本, 瓷砖);
     return;
   }
   // 静默由头(2026-08-04 用户拍板):进未攻破户不再显示、不再表演修理借口——修理叙事
@@ -4073,7 +4107,7 @@ async function 发送() {
     const 已用 = 旧?.日 === 今日 && Array.isArray(旧.已用) ? [...旧.已用] : [];
     const 新记录 = { 日: 今日, 已用: [...new Set([...已用, 用])] };
     // 异步预写前先把原行动存进按聊天/锚楼/消息签名隔离的恢复缓存；切聊后只允许旧聊天恢复。
-    保存待恢复行动(文本);
+    保存待恢复行动(文本, 瓷砖);
     由头写入中.value = true;
     try {
       const 更新 = _.set({}, `_工具由头.${门牌号}`, 新记录);
@@ -4093,7 +4127,7 @@ async function 发送() {
       本次入房由头已用.value = true;
     } catch (e) {
       if (提交时间线身份 === 当前行动选项时间线身份() && 当前房间.value === 提交房间) {
-        输入文本.value = 文本;
+        if (!瓷砖) 输入文本.value = 文本;
         弹提示(`工具箱使用记录没有保存：${e instanceof Error ? e.message : String(e)}`);
       } else {
         console.warn('[人妻公寓客户端] 工具由头写入返回时聊天或场景已变化，旧输入只保留在原聊天恢复缓存:', e);
@@ -4105,7 +4139,7 @@ async function 发送() {
     // 不再点名工具、不再框定"检修":只告诉AI这是管理员的一次正当登门,剧情由玩家输入自己带。
     文本 = `(你以公寓管理员的身份敲开了这户的门)${文本}`;
   }
-  发出(文本);
+  发出(文本, 瓷砖);
 }
 
 function 重掷() {
@@ -4159,7 +4193,20 @@ function 重试失败行动() {
   const 文本 = 失败行动.value.trim();
   if (!文本 || 发送中.value) return;
   失败行动.value = '';
-  发出(文本);
+  重发已选行动(文本);
+}
+
+function 重发已选行动(文本: string) {
+  const 存储 = 取回合恢复存储();
+  const 上下文 = 当前回合恢复上下文();
+  const 记录 = 存储 && 上下文 ? 读取回合恢复记录(存储, 上下文) : null;
+  const 瓷砖 = 记录?.行动 === 文本 ? 记录.瓷砖 : undefined;
+  if (瓷砖 && (!现场剧情瓷砖.value.some(项 => 项.id === 瓷砖.id) || 瓷砖.地点 !== 当前房间.value ||
+    瓷砖.时段 !== data.value.系统._绝对时段)) {
+    弹提示('场景已经变化，请重新点选当前剧情。');
+    return;
+  }
+  发出(文本, 瓷砖);
 }
 
 // ── 行动选项(脚本每回合从 <options> 块提取,存 chat 变量) ──
@@ -5134,7 +5181,7 @@ async function 打开楼层提示词(楼: number) {
   try {
     const 消息 = (await getChatMessages(楼))[0];
     if (!仍在原聊天()) return;
-    const 已保存 = 读取消息提示词记录(消息?.extra);
+    const 已保存 = 读取消息提示词记录(消息?.extra, 读取提示词聊天头());
     if (已保存) {
       事件提示词文本.value = 已保存;
       return;
@@ -6143,7 +6190,7 @@ onMounted(() => {
       安排客户端延迟(() => {
         失败行动.value = '';
         if (场景剧情活动.value) eventEmit('人妻公寓:继续场景剧情');
-        else 发出(待重试);
+        else 重发已选行动(待重试);
       }, 0);
     } else {
       取消后自动重试.value = false;
@@ -6633,6 +6680,8 @@ onUnmounted(() => {
   animation: avatar-bounce 0.4s ease;
 }
 
+.scene-choice-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .5rem; width: 100%; }
+.scene-choice-tile.btn { min-height: 44px; white-space: normal; padding: .6rem .85rem; text-align: left; }
 /* 冷落余波优先覆盖位置辉光；离场仍保留原透明度，避免把冷落误认成“正在现场”。 */
 .avatar.neglect-pending .avatar-glyph {
   border-color: #596bb9;

@@ -287,7 +287,8 @@ export const 手机CSS = `
 #${ROOT_ID} .rqp-video-talk .rqp-b.ta::before{border-right-color:rgba(28,30,36,.82);}
 #${ROOT_ID} .rqp-video-talk .rqp-b.me{background:rgba(7,193,96,.88);color:#fff;}
 #${ROOT_ID} .rqp-video-talk .rqp-b.sys{color:rgba(255,255,255,.82);text-shadow:0 1px 3px rgba(0,0,0,.65);}
-#${ROOT_ID} .rqp-video-ending{position:relative;z-index:4;margin:0 10px 8px;border:1px solid rgba(255,255,255,.24);border-radius:8px;background:rgba(18,20,25,.70);color:#fff;padding:8px 10px;font-size:11px;cursor:pointer;backdrop-filter:blur(8px);}
+#${ROOT_ID} .rqp-story-tile{display:block;width:100%;min-height:44px;padding:9px 12px;margin:4px 0;text-align:left;border-radius:8px;font-weight:600;white-space:normal;cursor:pointer}.rqp-story-tile:disabled{opacity:.55;cursor:default}
+.rqp-video-ending{position:relative;z-index:4;margin:0 10px 8px;border:1px solid rgba(255,255,255,.24);border-radius:8px;background:rgba(18,20,25,.70);color:#fff;padding:8px 10px;font-size:11px;cursor:pointer;backdrop-filter:blur(8px);}
 #${ROOT_ID} .rqp-video-ending:disabled{opacity:.45;cursor:default;}
 #${ROOT_ID} .rqp-set{padding:16px 16px max(18px,env(safe-area-inset-bottom));display:flex;flex:1;min-height:0;flex-direction:column;gap:10px;background:#fff;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 #${ROOT_ID} .rqp-set .rqp-api-section{display:flex;flex-direction:column;gap:10px;}

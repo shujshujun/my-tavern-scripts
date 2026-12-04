@@ -1282,6 +1282,7 @@ const 当前Schema = z.object({
           标题: z.string().prefault(''),
           目标场景: z.string().prefault(''),
           行动: z.string().prefault(''),
+          瓷砖选择: z.string().optional(),
           内容: z.string().prefault(''),
           触发绝对时段: floorMark(-1),
           触发楼层: floorMark(-1),

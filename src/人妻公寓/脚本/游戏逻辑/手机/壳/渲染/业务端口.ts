@@ -29,7 +29,7 @@ export interface 手机渲染业务端口 {
     来源: '旧即时' | '计划';
   } | null;
   约多人出来(成员: readonly 门牌[], 安排: 手机多人邀约安排): Promise<void>;
-  发消息(会话: string, 文: string, 引用?: 微信消息定位): Promise<手机消息发送结果>;
+  发消息(会话: string, 文: string, 引用?: 微信消息定位, 剧情选择?: string): Promise<手机消息发送结果>;
 }
 
 let 已注册业务端口: 手机渲染业务端口 | null = null;

@@ -44,6 +44,11 @@ async function setup(fixture, label, legacy = false) {
   return e;
 }
 
+function choose(e, reply) {
+  const view = e.scene.读取场景剧情状态(e.read());
+  return { 瓷砖: { id: view.id, 内容: view.内容, 请求世代: view.请求世代, 选择: reply.includes('在场') ? '当面在场' : '继续关系' } };
+}
+
 async function press(e, id) {
   await e.ctx.eventEmit('人妻公寓:许曼君分居动作', id);
   await ticks(25);
@@ -64,7 +69,13 @@ for (const [name, fixture, id, label, reply, next] of cases) {
     assert.equal(e.read().系统._待发送事件, queue);
     assert.deepEqual(e.read().系统._许曼君分居, before.系统._许曼君分居);
     assert.equal(e.read().现金, before.现金);
-    await e.ctx.eventEmit('人妻公寓:继续场景剧情', { 行动: reply });
+    const choice = choose(e, reply);
+    for (const invalid of [{ 行动: reply }, { 瓷砖: { ...choice.瓷砖, 选择: '不存在' } }, { 瓷砖: { ...choice.瓷砖, 请求世代: -99 } }]) {
+      await e.ctx.eventEmit('人妻公寓:继续场景剧情', invalid);
+      assert.equal(e.requests.length, 0);
+      assert.deepEqual(e.read().系统._许曼君分居, before.系统._许曼君分居);
+    }
+    await e.ctx.eventEmit('人妻公寓:继续场景剧情', choice);
     assert.equal(e.requests.length, 1, e.warnings.join('\n'));
     assert.equal(e.read().系统._许曼君分居.阶段, next, e.warnings.join('\n'));
     assertReleased(e);
@@ -80,7 +91,7 @@ for (const [name, fixture, id, label, reply, next] of cases) {
     await e.ctx.eventEmit('人妻公寓:继续场景剧情');
     assert.equal(e.requests.length, 0);
     assert.deepEqual(e.read(), before);
-    await e.ctx.eventEmit('人妻公寓:继续场景剧情', { 行动: reply });
+    await e.ctx.eventEmit('人妻公寓:继续场景剧情', choose(e, reply));
     assert.equal(e.requests.length, 1, e.warnings.join('\n'));
     assert.equal(e.read().系统._许曼君分居.阶段, next, e.warnings.join('\n'));
     assert.equal(e.vars._上次回合.chat快照._即时业务撤回.完整性指纹, signature);
@@ -100,14 +111,14 @@ for (const [name, fixture, id, label, reply, next] of cases) {
       e.provider = () => {
         throw new Error('INJECTED_GENERATION_FAILURE');
       };
-      await e.ctx.eventEmit('人妻公寓:继续场景剧情', { 行动: reply });
+      await e.ctx.eventEmit('人妻公寓:继续场景剧情', choose(e, reply));
       assert.deepEqual(e.read().系统._许曼君分居, before);
       assert.equal(e.read().系统._场景剧情事务.状态, '待重试');
       assertReleased(e);
       e.st.chat.at(-1).variables = JSON.parse(JSON.stringify(e.st.chat.at(-1).variables));
       e.vars = JSON.parse(JSON.stringify(e.vars));
       e.provider = goodProvider;
-      await e.ctx.eventEmit('人妻公寓:继续场景剧情', legacy ? { 行动: reply } : undefined);
+      await e.ctx.eventEmit('人妻公寓:继续场景剧情', legacy ? choose(e, reply) : undefined);
       assert.equal(e.read().系统._许曼君分居.阶段, next, e.warnings.join('\n'));
       assertReleased(e);
     });
@@ -119,7 +130,7 @@ for (const [name, fixture, id, label, reply, next] of cases) {
     const pending = deferred();
     const goodProvider = e.provider;
     e.provider = () => pending.promise;
-    const running = e.ctx.eventEmit('人妻公寓:继续场景剧情', { 行动: reply });
+    const running = e.ctx.eventEmit('人妻公寓:继续场景剧情', choose(e, reply));
     await waitRequests(e, 1);
     e.main.取消本回合();
     await running;
@@ -153,7 +164,7 @@ for (const [name, fixture, id, label, reply, next] of cases) {
       assert.equal(e.scene.读取场景剧情状态(candidate).需要玩家回应, false);
     }
     e.vars._场景.房间id = '202';
-    await e.ctx.eventEmit('人妻公寓:继续场景剧情', { 行动: reply });
+    await e.ctx.eventEmit('人妻公寓:继续场景剧情', choose(e, reply));
     assert.equal(e.requests.length, 0);
     assert.deepEqual(e.read(), data);
     assertReleased(e);
@@ -176,7 +187,7 @@ for (const [name, fixture, id, label, reply, next] of cases) {
     const e = await setup(fixture, label, true);
     const pending = deferred();
     e.provider = () => pending.promise;
-    const running = e.ctx.eventEmit('人妻公寓:继续场景剧情', { 行动: reply });
+    const running = e.ctx.eventEmit('人妻公寓:继续场景剧情', choose(e, reply));
     await waitRequests(e, 1);
     e.id = 'other-chat';
     // 此夹具只挂业务监听、不跑页面启动器；执行真实 CHAT_CHANGED 监听的世代作废步骤。

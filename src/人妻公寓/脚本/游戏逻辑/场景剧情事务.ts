@@ -57,6 +57,8 @@ export interface 激活场景剧情参数 {
 export type 场景剧情事务 = SchemaType['系统']['_场景剧情事务'];
 
 export interface 场景剧情状态视图 {
+  内容: string;
+  请求世代: number;
   活动: boolean;
   id: string;
   标题: string;
@@ -685,6 +687,8 @@ export function 读取场景剧情状态(data: SchemaType): 场景剧情状态�
     // 旧重答票已有持久事务但没有玩家答复，界面按等待输入呈现；底层活动锁、票号及撤回签名保留。
     const 需要补答 = active.状态 === '待续' || 许曼君分居旧票需要补答(data);
     return {
+      内容: active.内容,
+      请求世代: active.请求世代,
       活动: !需要补答,
       id: active.id,
       标题: active.标题,
@@ -700,6 +704,8 @@ export function 读取场景剧情状态(data: SchemaType): 场景剧情状态�
   const head = 读取队首场景剧情(data.系统._待发送事件);
   if (!head) return null;
   return {
+    内容: head.内容,
+    请求世代: 0,
     活动: false,
     id: head.id,
     标题: head.标题,

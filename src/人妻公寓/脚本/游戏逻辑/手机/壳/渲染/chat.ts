@@ -1,3 +1,4 @@
+import { 当前手机剧情瓷砖 } from '../../手机剧情瓷砖';
 import type { 门牌 } from '../../../../../stageConfig';
 import { 户静态表 } from '../../../../../stageConfig';
 import { 旧钟楼跨度转时段 } from '../../../楼层时钟';
@@ -275,6 +276,8 @@ export function 渲染chat(上下文: 渲染上下文): void {
       }
     }
     const 发钮 = el('button', '', '发送') as HTMLButtonElement;
+    let 剧情按钮: HTMLButtonElement | undefined;
+    let 剧情发送中 = false;
     const 更新批次状态展示 = () => {
       const 展示 = 批次状态文案();
       const 状态节点 = 屏.querySelector('.rqp-chat-state') as HTMLElement | null;
@@ -286,7 +289,10 @@ export function 渲染chat(上下文: 渲染上下文): void {
       const 状态 = 手机聊天批次.状态(批次键);
       ta.disabled = 回国群首拍收口中 || 外部输入中 || 状态.灯 === '红';
       const 发送中 = 会话草稿正在发送(批次键);
-      发钮.disabled = 回国群首拍收口中 || 外部输入中 || (发送中 && 状态.灯 !== '红');
+      发钮.disabled = 剧情发送中 || 回国群首拍收口中 || 外部输入中 || (发送中 && 状态.灯 !== '红');
+      if (剧情按钮) {
+        剧情按钮.disabled = 剧情发送中 || 回国群首拍收口中 || 外部输入中 || 发送中 || 状态.写入中数 > 0 || 状态.灯 !== '绿';
+      }
       发钮.classList.toggle('stop', 状态.灯 === '红');
       发钮.classList.toggle('waiting', 状态.灯 === '黄');
       发钮.textContent = 状态.灯 === '红' ? '停止' : 发送中 ? '发送中' : 状态.灯 === '黄' && 状态.待回复数 ? '立即回复' : '发送';
@@ -394,12 +400,38 @@ export function 渲染chat(上下文: 渲染上下文): void {
         if (页面仍当前 && 手机聊天渲染世代仍当前(本次渲染世代)) 更新批次状态展示();
       }
     });
-    行.appendChild(ta);
-    行.appendChild(发钮);
-    输入区.appendChild(行);
+    const 选项 = data && 当前手机剧情瓷砖(data, 会话, 库.消息);
+    if (选项) {
+      const 瓷砖 = el('button', 'rqp-send rqp-story-tile', '') as HTMLButtonElement;
+      瓷砖.textContent = 选项.文案;
+      剧情按钮 = 瓷砖;
+      瓷砖.addEventListener('click', async () => {
+        if (瓷砖.disabled || !手机聊天渲染世代仍当前(本次渲染世代) || 当前会话批次键(会话) !== 批次键) return;
+        const 当前批次 = 手机聊天批次.状态(批次键);
+        if (会话草稿正在发送(批次键) || 当前批次.写入中数 > 0 || 当前批次.灯 !== '绿') return;
+        剧情发送中 = true;
+        更新批次状态展示();
+        try {
+          const 结果 = await 取渲染业务端口()?.发消息(会话, 选项.行动, undefined, 选项.id);
+          // 剧情选择没有输入框能触发失焦。行动入库后，直接让对方回复这一批消息。
+          if (结果?.已接受 && 结果.批次键 === 批次键 && 当前会话批次键(会话) === 批次键 &&
+              手机聊天批次.含消息(批次键, 结果.消息标识)) {
+            手机聊天批次.立即发送(批次键);
+          }
+        } finally {
+          剧情发送中 = false;
+          if (手机聊天渲染世代仍当前(本次渲染世代)) 上下文.重绘();
+        }
+      });
+      输入区.appendChild(瓷砖);
+    } else {
+      行.appendChild(ta);
+      行.appendChild(发钮);
+      输入区.appendChild(行);
+    }
     屏.appendChild(输入区);
     更新批次状态展示();
-    if (会话输入聚焦中(批次键) && !ta.disabled) {
+    if (!选项 && 会话输入聚焦中(批次键) && !ta.disabled) {
       setTimeout(() => {
         if (手机聊天渲染世代仍当前(本次渲染世代) && 根文档().contains(ta)) ta.focus();
       }, 0);

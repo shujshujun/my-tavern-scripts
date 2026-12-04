@@ -11,8 +11,9 @@ const require = createRequire(import.meta.url);
 process.env.TS_NODE_COMPILER_OPTIONS = JSON.stringify({ module: 'CommonJS', moduleResolution: 'node' });
 require('ts-node/register/transpile-only');
 const { Schema, 创建户节点 } = require('../../src/人妻公寓/schema.ts');
-const { 组公寓快照 } = require('../../src/人妻公寓/脚本/游戏逻辑/snapshotSystem.ts');
-const { 安若妍换掉商品ID } = require('../../src/人妻公寓/脚本/游戏逻辑/安若妍换掉系统.ts');
+const { 检测焦点, 组公寓快照 } = require('../../src/人妻公寓/脚本/游戏逻辑/snapshotSystem.ts');
+const { 安若妍换掉商品ID, 执行安若妍换掉地点动作, 提交安若妍换掉剧情事件 } =
+  require('../../src/人妻公寓/脚本/游戏逻辑/安若妍换掉系统.ts');
 const people = (wives = [], husbands = []) => ({
   焦点: [...new Set([...wives, ...husbands])], 在场: [], 妻在场: wives, 夫在场: husbands, 私聊可召回妻: wives,
 });
@@ -40,6 +41,95 @@ function snapshot(data, room, actors = people(), text = '说说今天的天气�
   return result;
 }
 const privateTags = /【201分居|【许曼君婚姻硬事实】|【201住户硬事实】|【301换照后】/;
+
+test('S01 公共花名册保留外出、婚姻已解除但尚未正式退居、提前通知的住户', () => {
+  const data = Schema.parse({ 户: Object.fromEntries(['101', '201', '301'].map(m => [m, 创建户节点(4)])) });
+  data.户['101'].夫.状态 = '外出';
+  data.系统._许曼君离婚.法律离婚已成立 = true;
+  data.户['201'].夫._居住模式 = '待离婚交接';
+  data.户['301'].夫._居住模式 = '提前通知';
+  const roster = snapshot(data, '大堂').split('\n').find(line => line.startsWith('【人物范围】'));
+  assert.match(roster, /101\(夏乔\/陆嘉明\)/);
+  assert.match(roster, /201\(许曼君\/赵国强\)/);
+  assert.match(roster, /301\(安若妍\/江辰\)/);
+});
+
+for (const [room, routeFlag, residence] of [
+  ['大堂', true, '普通作息'],
+  ['管理员室', false, '正式退居'],
+]) {
+  test(`S01 ${room}花名册按已登记的正式退居移除赵国强，保留许曼君与其他住户`, () => {
+    const data = dataWithHistory();
+    data.系统._许曼君离婚.赵国强正式退居 = routeFlag;
+    data.户['201'].夫._居住模式 = residence;
+    const roster = snapshot(data, room).split('\n').find(line => line.startsWith('【人物范围】'));
+    assert.match(roster, /201\(许曼君\)/);
+    assert.doesNotMatch(roster, /赵国强/);
+    assert.match(roster, /301\(安若妍\/江辰\)/);
+  });
+}
+
+test('S01 询问换照时江辰真实在场，亲手换照后读档的第一楼不沿用他的旧站位', () => {
+  let data = Schema.parse({ 户: { 301: 创建户节点(5) } });
+  data.系统._绝对时段 = 790;
+  Object.assign(data.户['301'].夫, { _居住模式: '预约回楼', _预约回楼起: 790, _预约回楼至: 792, 状态: '在家' });
+  Object.assign(data.系统._安若妍换掉, { 阶段: '待询问', P2完成: true, 普通收尾已完成: true, 最终照片素材ID: 'ARY-RPL-10-N' });
+  vars = { _场景: { 房间id: '301', 进房末楼: 30 }, _粘滞: { 位置: '301', 楼: 38, 们: ['301'], 夫们: ['301'] } };
+  const chat = [{ role: 'user', content: '看一眼客厅的相框。' }];
+  const h12 = 执行安若妍换掉地点动作(data, '询问换照', '301', 40);
+  assert.equal(h12.成功, true, h12.提示);
+  assert.deepEqual(检测焦点(chat, data, 40, h12.事件).夫在场, ['301']);
+  assert.equal(提交安若妍换掉剧情事件(data, h12.事件, '301', 40).成功, true);
+  const swap = 执行安若妍换掉地点动作(data, '换掉结婚照', '301', 40);
+  assert.equal(swap.成功, true, swap.提示);
+  data = Schema.parse(JSON.parse(JSON.stringify(data)));
+  const cast = 检测焦点(chat, data, 42, '');
+  assert.deepEqual(cast.妻在场, ['301']);
+  assert.deepEqual(cast.夫在场, []);
+  const prompt = 组公寓快照(chat, data, 42, '', cast);
+  assert.match(prompt, /【301换照后】/);
+  assert.match(prompt, /丈夫\(江辰\):不在当前场景/);
+});
+
+test('S01 含换照完成标记的旧档只在有效预约窗口内沿用江辰的站位', () => {
+  const data = Schema.parse({ 户: { 301: 创建户节点(5) }, 系统: { _已完成特殊场景: [安若妍换掉商品ID] } });
+  Object.assign(data.户['301'].夫, { _居住模式: '预约回楼', _预约回楼起: 790, _预约回楼至: 792 });
+  vars = { _场景: { 房间id: '301' }, _粘滞: { 位置: '301', 楼: 38, 们: ['301'], 夫们: ['301'] } };
+  const chat = [{ role: 'user', content: '看看相框。' }];
+  for (const [time, expected] of [[789, []], [790, ['301']], [791, ['301']], [792, []]]) {
+    data.系统._绝对时段 = time;
+    assert.deepEqual(检测焦点(chat, data, 40, '').夫在场, expected, `预约时段 ${time}`);
+  }
+  data.户['301'].夫._居住模式 = '普通作息';
+  assert.deepEqual(检测焦点(chat, data, 40, '').夫在场, [], '旧档的普通作息不能代替真实预约');
+  assert.deepEqual(检测焦点(chat, data, 40, '【事件在场夫:301】江辰按本轮登记来访。').夫在场, ['301']);
+  vars = {};
+  const oldChat = [{ role: 'assistant', content: '刚才江辰同意安若妍更换客厅的照片。' }, ...chat];
+  assert.deepEqual(检测焦点(oldChat, data, 40, '').夫在场, [], '旧档缺少地图时，上一楼提名仍不能复活演员');
+});
+
+test('S01 不必停H8后江辰仍在301取卷宗，但卧室普通回合到开门前均不将他列为现场演员', () => {
+  const data = Schema.parse({ 户: { 301: 创建户节点(5) } });
+  data.系统._绝对时段 = 790;
+  Object.assign(data.户['301'].夫, { _居住模式: '预约回楼', _预约回楼起: 790, _预约回楼至: 792, 状态: '在家' });
+  const route = data.系统._安若妍不必停;
+  vars = { _场景: { 房间id: '301' }, _粘滞: { 位置: '301', 楼: 38, 们: ['301'], 夫们: ['301'] } };
+  const chat = [{ role: 'user', content: '继续刚才的事。' }];
+  route.阶段 = 'H8中';
+  const h8 = '【安若妍不必停提交:H8关门:1】【事件在场妻:301】【事件在场夫:301】';
+  assert.deepEqual(检测焦点(chat, data, 40, h8).夫在场, ['301']);
+  route.H8完成 = true;
+  for (const stage of ['亲密后半', '待H12收尾', '待H13余韵', 'H13中', '待客厅']) {
+    route.阶段 = stage;
+    const cast = 检测焦点(chat, data, 42, '');
+    assert.deepEqual(cast.妻在场, ['301']);
+    assert.deepEqual(cast.夫在场, [], stage);
+    assert.match(组公寓快照(chat, data, 42, '', cast), /丈夫\(江辰\):不在当前场景，状态在家/);
+  }
+  route.阶段 = '客厅中';
+  const livingRoom = '【安若妍不必停提交:D1客厅:1】【事件在场妻:301】【事件在场夫:301】';
+  assert.deepEqual(检测焦点(chat, data, 44, livingRoom).夫在场, ['301']);
+});
 
 for (const mode of ['完整', '最小']) {
   for (const [room, actors] of [['101', people(['101'])], ['管理员室', people()], ['102', people(['102'])]]) {

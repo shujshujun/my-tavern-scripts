@@ -203,7 +203,7 @@ test('母亲入群提示先落库，约五秒后才真实改群名并允许角�
   assert.match(聊天渲染源码, /回国母亲入群消息键 \|\| m\.键 === 回国姐妹群改名消息键/);
   assert.match(聊天列表源码, /读取回国姐妹群昵称\(库\.消息\)/);
   assert.match(聊天列表源码, /_\.escape\(友\.名\)/, '动态 Persona 群名必须按纯文本转义');
-  assert.match(群聊源码, /任务 = '改名反应'/);
+  assert.match(群聊源码, /const 步 = 当前茶话会步骤\(data\)/);
   assert.match(群聊源码, /Math\.min\(2, 其他成员\.length\)/, '首拍应保证至多两名其他成员真实回应改名');
   assert.match(群聊源码, /不得提前坦白母亲与管理员的具体关系/);
   assert.match(群聊源码, /export async function 同步回国延迟改名与群名反应/);

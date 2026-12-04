@@ -223,6 +223,7 @@ function hostFixture() {
   let queue = Promise.resolve();
   const deps = {
     _: lodash, ...配置, ...scenes,
+    列出剧情行动瓷砖: require('../../src/人妻公寓/脚本/游戏逻辑/剧情行动瓷砖.ts').列出剧情行动瓷砖,
     console: { error: (...args) => e.errors.push(args), warn: (...args) => e.errors.push(args) },
     eventOn: (_name, fn) => { e.give = fn; },
     eventEmit: (name, value) => { e.events.push([name, value]); e.onEvent?.(name, value); },

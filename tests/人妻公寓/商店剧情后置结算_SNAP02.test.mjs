@@ -24,6 +24,7 @@ const gate = require('../../src/人妻公寓/脚本/游戏逻辑/入住触发门
 const clock = require('../../src/人妻公寓/脚本/游戏逻辑/楼层时钟.ts');
 const risk = require('../../src/人妻公寓/脚本/游戏逻辑/结算系统.ts');
 const daily = require('../../src/人妻公寓/脚本/游戏逻辑/许曼君离婚后日常系统.ts');
+const { 列出剧情行动瓷砖 } = require('../../src/人妻公寓/脚本/游戏逻辑/剧情行动瓷砖.ts');
 const item = '肉偿账本';
 function fresh() {
   const d = Schema.parse({ 户: { 201: 创建户节点(0) }, 现金: 9999 });
@@ -216,7 +217,7 @@ function lifecycle(channel = '普通') {
     generations: 0, mode: '', errors: [], validations: new Set() };
   const clone = value => structuredClone(value);
   const env = {
-    _: lodash, ...scenes, shop, item, _时间推进中: false,
+    _: lodash, ...scenes, 列出剧情行动瓷砖, shop, item, _时间推进中: false,
     console: { warn: (...args) => e.errors.push(args), error: (...args) => e.errors.push(args) },
     SillyTavern: { chat: Array.from({ length: 11 }, () => ({ mes: '历史消息' })) },
     getVariables: () => ({ stat_data: clone(e.state) }),

@@ -98,7 +98,8 @@ function 规范即时业务后数据(data: SchemaType, 场景事务ID: string): 
   const 规范 = Schema.parse(_.cloneDeep(data)) as SchemaType;
   const txn = 规范.系统._场景剧情事务;
   if (!场景事务ID || txn.id !== 场景事务ID) return null;
-  // 首次失败、刷新恢复和重试只改变这两个生命周期字段，不能因此丢失撤回能力。
+  // 重试和旧存档首次点选可补充行动凭据。正文行动、场景和业务数据仍须与原签名完全相同。
+  delete txn.瓷砖选择;
   txn.请求世代 = 0;
   txn.状态 = '';
   return 规范;

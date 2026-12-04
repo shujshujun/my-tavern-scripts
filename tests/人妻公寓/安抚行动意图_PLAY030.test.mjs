@@ -174,7 +174,7 @@ test('PLAY-030 送礼仍独立于文字、不能跳过首次诉苦，并保持�
   assert.deepEqual(data, before);
 });
 
-/** AST取出两条已读过的原生产if块；不改表达式、不替换被测分类/结算，不执行宿主组合根。 */
+/** 从生产引擎取出实际的当面安抚结算，另外验证原生自由输入无法再触发。 */
 function consumer(file, target) {
   const source = readFileSync(new URL(`../../src/人妻公寓/脚本/游戏逻辑/${file}`, import.meta.url), 'utf8');
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
@@ -191,16 +191,8 @@ function consumer(file, target) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   return (data, text, { present = true, body = true, targetPresent = true, completed = true } = {}) => {
-    const natural = require('../../src/人妻公寓/脚本/游戏逻辑/自然对话接入.ts');
-    const protocol = require('../../src/人妻公寓/脚本/游戏逻辑/自然对话观察.ts');
-    const req = natural.构造安抚观察请求(data, '101', text, '她听到了本次答复。', 'fixture', 'fixture:100');
-    const record = req ? protocol.新建对话观察记录(req, {
-      版本: 1, 事件: req.事件, 阶段: req.阶段, 分支: req.分支, 批次: req.批次,
-      状态: completed ? '完成' : '待续', 意向: '未明确',
-      依据: [{ 消息: req.消息[0].id, 原文: text }], 意向依据: [], 选择: {}, 已谈主题: [],
-    }) : null;
     const deps = {
-      ...protocol, 自然观察: record, 原生自然观察: record,
+      选项: { 安抚门牌: completed ? '101' : undefined },
       ...cold, ...policy, newStat: data, newData: data,
       本轮余波目标: targetPresent ? '101' : '', _本轮余波目标: targetPresent ? '101' : '',
       生成楼层: 100, 楼层: 100, 当前绝对时段: 96, 现钟: 96,
@@ -211,10 +203,11 @@ function consumer(file, target) {
     Function('deps', `const {${Object.keys(deps).join(',')}} = deps;${js}`)(deps);
   };
 }
-for (const [file, target] of [['回合引擎.ts', '本轮余波目标'], ['index.ts', '_本轮余波目标']]) {
+{
+  const file = '回合引擎.ts', target = '本轮余波目标';
   const run = consumer(file, target);
   for (const [label, text, settings, takeover] of [
-    ['否定行动', '我一点也不关心你。', { completed: false }, false],
+    ['未点安抚瓷砖', '对不起，我会认真听。', { completed: false }, false],
     ['无正文/失败', '对不起。', { body: false }, false],
     ['非当面/远程', '对不起。', { present: false }, false],
     ['本轮未注入目标', '对不起。', { targetPresent: false }, false],
@@ -228,13 +221,13 @@ for (const [file, target] of [['回合引擎.ts', '本轮余波目标'], ['index
       assert.deepEqual(data, before);
     });
   }
-  test(`PLAY-030 ${file}真实消费者：有效当面回应完成`, () => {
+  test(`PLAY-030 ${file}真实消费者：点选安抚且当面正文成功才完成`, () => {
     const data = nearEnd();
     run(data, '我不是不关心你。');
     assert.equal(data.户['101'].妻._冷落余波.状态, '无');
     assert.equal(data.户['101'].妻._成长账.成长轮次, 2);
   });
-  test(`PLAY-030 ${file}真实消费者：当前倾听邀请完成且重复不再计数`, () => {
+  test(`PLAY-030 ${file}真实消费者：已选倾听行动完成且重复不再计数`, () => {
     const data = nearEnd();
     run(data, '你说吧，我会认真听。');
     assert.equal(data.户['101'].妻._冷落余波.状态, '无');
@@ -244,3 +237,8 @@ for (const [file, target] of [['回合引擎.ts', '本轮余波目标'], ['index
     assert.deepEqual(data, done);
   });
 }
+
+test('原生输入不会从玩家措辞自动结算冷落安抚', () => {
+  const native = readFileSync(new URL('../../src/人妻公寓/脚本/游戏逻辑/index.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(native, /构造安抚观察请求\(|推进余波安抚\(/);
+});

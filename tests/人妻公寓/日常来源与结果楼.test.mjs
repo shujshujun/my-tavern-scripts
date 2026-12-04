@@ -240,17 +240,18 @@ function settlementApi() {
 
 function lifecycleHost() {
   const natural = require('../../src/人妻公寓/脚本/游戏逻辑/自然对话接入.ts');
+  const tiles = require('../../src/人妻公寓/脚本/游戏逻辑/剧情行动瓷砖.ts');
   const observation = require('../../src/人妻公寓/脚本/游戏逻辑/自然对话观察.ts');
   const e = { state: fresh(), chatID: 'daily-chat', epoch: 0, room: '201', busy: false, held: false,
     chat: Array.from({ length: 81 }, (_, floor) => ({ is_user: floor % 2 === 1, mes: `历史${floor}` })),
     writes: 0, generations: 0, completionWrites: 0, outcome: [], events: [], errors: [], validators: new Set(),
-    mode: '', beforeResultWrite: null, beforeGeneration: null, observer: req => 观察结果(req),
+    mode: '', beforeResultWrite: null, beforeGeneration: null, observer: 观察结果,
   };
   const settlement = settlementApi();
   const { 选择本轮事件 } = require('../../src/人妻公寓/脚本/游戏逻辑/入住触发门.ts');
   let queue = Promise.resolve();
   const deps = {
-    _: lodash, ...daily, ...divorce, ...scenes, _时间推进中: false, 隔离事件进行中: () => false,
+    _: lodash, ...daily, ...divorce, ...scenes, ...tiles, _时间推进中: false, 隔离事件进行中: () => false,
     console: { warn: (...args) => e.errors.push(args), error: (...args) => e.errors.push(args) },
     SillyTavern: { get chat() { return e.chat; } }, getLastMessageId: () => e.chat.length - 1,
     当前聊天ID: () => e.chatID, 当前时间线切换世代: () => e.epoch, 时间线切换协调中: () => false,
@@ -300,8 +301,14 @@ function lifecycleHost() {
         e.chat.push({ is_user: false, mes: text });
         assert.equal(e.chat.length - 1, slots.生成楼层);
         const candidate = clone(data);
-        const request = natural.构造自然场景请求(candidate, event, action, text, origin.id, `daily:${slots.生成楼层}`);
-        natural.保存自然对话记录(candidate, observation.新建对话观察记录(request, e.observer(request)));
+        const request = natural.旧档在途观察请求(candidate, event, action, text, origin.id, 'daily:' + slots.生成楼层);
+        if (request) {
+          assert.equal(txn.瓷砖选择, undefined);
+          natural.保存自然对话记录(candidate, observation.新建对话观察记录(request, e.observer(request)));
+        } else {
+          assert.ok(tiles.当前已选剧情瓷砖(candidate, event), '现场选择必须随剧情票落库');
+          assert.equal(natural.本轮自然事件可提交(candidate, event), true);
+        }
         const result = execute('', { 回合结算: settlement, newStat: candidate, 本轮结算基准: data,
           焦点: [], 妻在场: ['201'], 夫在场: [], ...slots, 本轮事件冻结: frozen, 可提交正文: text,
           回合起始场景: '201', 行动: action, 变量重生成派生票据: null,
@@ -326,6 +333,16 @@ function lifecycleHost() {
   assert.equal(listeners.length, 1);
   execute(names.map(name => functionText(hostAst, name)).join('\n') + '\n' + listeners[0].getText(hostAst), deps);
   e.run = deps.执行回合;
+  // 导入旧版已经开始生成的第二拍。旧格式存档只有行动和请求世代。
+  e.resumeLegacyD2 = async () => {
+    const event = prepare(e.state, '把今天这件事做完', e.chat.length - 1);
+    e.state = Schema.parse(JSON.parse(JSON.stringify(e.state)));
+    const txn = e.state.系统._场景剧情事务;
+    assert.equal(daily.解析许曼君离婚后日常事件(event).拍, 'D2');
+    assert.equal(txn.状态, '生成中');
+    assert.equal(txn.瓷砖选择, undefined);
+    return e.run(txn.行动, { 场景剧情事务ID: txn.id, 场景剧情请求世代: txn.请求世代 });
+  };
   e.click = async (action = '把决定留给她') => { e.action(action); await e.pending; };
   e.retry = async () => {
     const retry = scenes.准备重试场景剧情(e.state, '201'); assert.equal(retry.成功, true, retry.提示);

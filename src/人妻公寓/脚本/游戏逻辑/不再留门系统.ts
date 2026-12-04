@@ -1,3 +1,4 @@
+import { 留门许可行动 } from './剧情行动瓷砖';
 import { 剧情线使用阻断 } from './剧情线使用门';
 import type { SchemaType } from '../../schema';
 import { 自然事件已识别 } from './自然对话接入';
@@ -292,10 +293,7 @@ function 本线正在前台(data: SchemaType): boolean {
 
 export function 不再留门明确回应(data: SchemaType): string {
   const r = data.系统._不再留门;
-  if (r.当前场景 === 'A5' && r.当前拍 === 3) return '我同意本次录制和保留，只供约定的人观看，不公开传播。';
-  if (r.当前场景 === 'A7' && r.当前拍 === 2) return '我现在同意开始这次录制，仍按我们说好的范围保留。';
-  if (r.当前场景 === 'A9' && r.当前拍 === 2) return '我同意保留这份记录，先由我保管，暂时不交给何俊生。';
-  return '';
+  return 留门许可行动(r.当前场景, r.当前拍);
 }
 
 function 不再留门玩家回应文本(行动: string): string {

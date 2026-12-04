@@ -1,7 +1,29 @@
 /* eslint-disable import-x/no-nodejs-modules -- SNAP-27真实数据层/镜像/计划读口回归。 */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { createHost, clone, accept, delta, message, makePlan, productionFunction } from './helpers/微信事务恢复环境.mjs';
+
+test('没有浏览器缓存时能从酒馆父窗口读出录像带两户的确认消息', () => {
+  const e = createHost();
+  const 键们 = ['录像带V4:微信:102:戴锁确认', '录像带V4:微信:202:戴锁确认'];
+  const 消息 = 键们.map((键, i) => ({ 键, 楼: 2, 时: 12, 会话: i === 0 ? '102' : '202', 发: '对方', 类: '文本', 文: '已经按约定准备好了。' }));
+  e.vars = runInNewContext('JSON.parse(存档)', { 存档: JSON.stringify({ _微信: { 消息 } }) });
+  assert.notEqual(Object.getPrototypeOf(e.vars._微信), Object.prototype);
+  assert.deepEqual(Array.from(e.api.读库().消息, m => m.键), 键们);
+});
+
+test('较新的父窗口正式微信优先于旧缓存，非普通对象不能冒充正式存档', () => {
+  const e = createHost();
+  const 修订 = e.mirror.微信持久修订字段;
+  assert.equal(e.mirror.写入微信刷新镜像(e.id, { [修订]: 1, 消息: [] }, 20), true);
+  const 正式 = runInNewContext('JSON.parse(存档)', { 存档: JSON.stringify({ [修订]: 2, 消息: [] }) });
+  assert.equal(e.mirror.选择微信刷新恢复值(正式, true, e.id, 20).使用镜像, false);
+  for (const 坏值 of runInNewContext('[new Date(), [], new (class 微信 {})(), Object.create({})]')) {
+    坏值[修订] = 3;
+    assert.equal(e.mirror.读取微信持久修订(坏值), 0);
+  }
+});
 
 for (const mode of ['success', 'throw', 'swallow', 'absent', 'late-save', 'all-failed', 'session-only']) {
   test(`SNAP-27 整聊回退再恢复：${mode}`, async () => {

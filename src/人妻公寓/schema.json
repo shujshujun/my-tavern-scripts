@@ -672,13 +672,13 @@
             }
           }
         },
-        "_场景剧情序号": {
-          "default": 0,
-          "type": "number"
-        },
         "_自然对话记录": {
           "default": "",
           "type": "string"
+        },
+        "_场景剧情序号": {
+          "default": 0,
+          "type": "number"
         },
         "_场景剧情事务": {
           "default": {},
@@ -698,6 +698,9 @@
             },
             "行动": {
               "default": "",
+              "type": "string"
+            },
+            "瓷砖选择": {
               "type": "string"
             },
             "内容": {

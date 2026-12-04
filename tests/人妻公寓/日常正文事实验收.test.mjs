@@ -140,7 +140,7 @@ for (const relation of ['继续关系', '暂不承诺', '退出关系']) {
         });
       }
     }
-    test(`PLAY-002 真实listener跨楼→观察待续保留正文→刷新后原票成功：${relation}/${theme}`, async () => {
+    test(`PLAY-002 首拍点选→旧档在途第二拍待续保留正文→刷新后原票成功：${relation}/${theme}`, async () => {
       const input = clone(bodies);
       input.D1[theme] = samples[index].D1yes[0]; input.D2[theme] = samples[index].D2no[0];
       const e = harness(input).lifecycleHost(); e.state = h.fresh(relation, index);
@@ -149,7 +149,7 @@ for (const relation of ['继续关系', '暂不承诺', '退出关系']) {
       await e.click(relation === '退出关系' ? '只处理201房务' : '把决定留给她');
       assert.deepEqual(e.outcome, [true], e.errors.map(String).join('\n'));
       const checkpoint = clone(e.state.系统._许曼君离婚后日常);
-      await e.click('把今天这件事做完');
+      await e.resumeLegacyD2();
       assert.deepEqual(e.outcome, [true, true]);
       assert.deepEqual(e.state.系统._许曼君离婚后日常, checkpoint);
       const id = e.state.系统._场景剧情事务.id;

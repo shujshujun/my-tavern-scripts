@@ -132,6 +132,7 @@ import { 角色结局期私聊补充, 结局期称呼纪律 } from '../结局期
 import { 验收母亲共居手机内容 } from '../结局社交语义';
 import { 母亲共居已开启 } from '../../302共居系统';
 import { type 邀约裁定结果 } from '../叙事硬事实';
+import { 当前手机剧情瓷砖 } from '../手机剧情瓷砖';
 import { 自然通知回复 } from '../自然通知';
 import { 请求手机重绘, 请求刷新手机红点 } from '../UI刷新';
 import { 尝试录像带V4专用私聊回复 } from '../录像带V4微信';
@@ -963,7 +964,7 @@ function 保存已接受手机消息(发送租约: 手机发送租约): void {
     });
 }
 
-async function 发消息(会话: string, 文: string, 引用?: 微信消息定位): Promise<手机消息发送结果> {
+async function 发消息(会话: string, 文: string, 引用?: 微信消息定位, 剧情选择?: string): Promise<手机消息发送结果> {
   if (时间事务阻止普通写入()) {
     eventEmit('人妻公寓:提示', 时间事务未完成提示);
     return { 已接受: false };
@@ -984,6 +985,14 @@ async function 发消息(会话: string, 文: string, 引用?: 微信消息定�
   if (发送只读原因) {
     eventEmit('人妻公寓:提示', 发送只读原因);
     return { 已接受: false };
+  }
+  const 选项 = 当前手机剧情瓷砖(发送前数据, 会话, 读库().消息);
+  if (选项 || 剧情选择 !== undefined) {
+    if (!选项 || 选项.id !== 剧情选择) {
+      eventEmit('人妻公寓:提示', '请点选当前手机剧情的行动。');
+      return { 已接受: false };
+    }
+    文 = 选项.行动;
   }
   if (会话 === '姐妹群' && 读取回国母亲邀请事务(发送前数据)) {
     eventEmit('人妻公寓:提示', '母亲正在加入群聊，等系统提示完成后再说。');
@@ -1089,6 +1098,7 @@ async function 发消息(会话: string, 文: string, 引用?: 微信消息定�
       发: '我' as const,
       文,
       标识: 玩家消息标识,
+      ...(剧情选择 ? { 剧情选择 } : {}),
       引用: 有效引用,
     });
     const 已写 = await 创建受控生成等待(
@@ -1236,6 +1246,7 @@ async function 执行批次聊天回复(
 ): Promise<boolean> {
   if (!手机发送租约仍有效(发送租约) || !手机小生成仍有效(控制)) return false;
   (控制 as 手机小生成控制 & { 引用批次消息?: readonly 微信消息[] }).引用批次消息 = 批次消息;
+  控制.剧情选择 = 批次消息.at(-1)?.剧情选择;
   if (会话 === '父亲') {
     const 回国回复 = 回国父亲会话回复类型(发送租约.数据);
     if (!回国回复) return false;

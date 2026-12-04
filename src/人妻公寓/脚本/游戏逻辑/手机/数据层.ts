@@ -38,6 +38,7 @@ import { 朋友圈允许公开互动 } from './朋友圈隐私';
 import type { 朋友圈主题 } from './内容素材表';
 import { 合并手机记录投影 } from './原始库投影';
 import {
+  是普通对象,
   写入微信刷新镜像,
   写入微信清空镜像,
   微信清空提交字段,
@@ -238,12 +239,6 @@ export function 会话有未读(库: 微信库, 会话: string | undefined, 当�
 
 export function 朋友圈有未读(库: 微信库, 当前楼: number, 当前绝对时段: number): boolean {
   return 库.圈.some(c => 手机记录在当前时间线(c, 当前楼, 当前绝对时段) && 手机记录晚于已读(c, 库.圈读到, 库.圈读时));
-}
-
-function 是普通对象(值: unknown): 值 is Record<string, unknown> {
-  if (值 === null || typeof 值 !== 'object' || Array.isArray(值)) return false;
-  const 原型 = Object.getPrototypeOf(值);
-  return 原型 === Object.prototype || 原型 === null;
 }
 
 function 数组或空<T>(值: unknown): T[] {

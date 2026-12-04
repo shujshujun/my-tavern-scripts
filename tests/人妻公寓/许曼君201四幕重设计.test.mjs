@@ -34,6 +34,7 @@ const {
   许曼君分居已完成,
 } = require('../../src/人妻公寓/脚本/游戏逻辑/许曼君分居系统.ts');
 const { 购买 } = require('../../src/人妻公寓/脚本/游戏逻辑/商店系统.ts');
+const { 结算成功现场楼 } = require('../../src/人妻公寓/脚本/游戏逻辑/玩家资源系统.ts');
 
 function 建数据() {
   const data = Schema.parse({ 户: { 201: 创建户节点(0) }, 现金: 12000 });
@@ -141,26 +142,29 @@ function 完成共同夜晚(data) {
   找动作时段(data, '201', '接受共同夜晚', data.系统._绝对时段);
   const opening = 做动作(data, '201', '接受共同夜晚');
   const o1 = 交一拍(data, opening.事件, '201', 10);
+  const 开场前 = 克隆(data);
   const o2 = 下一拍(data, o1, '201', 11, '今晚我留下。');
   assert.equal(o2.后续剧情, undefined);
   assert.equal(data.系统._许曼君分居.共同夜晚状态, '进行中');
 
-  const session = 'xumj-four-act-night';
-  Object.assign(data.系统._性爱场景, { 状态: '进行中', 场次标识: session, 主焦点门牌: '201' });
-  data.系统._性爱场景.参与者['201'] = {
-    满意度: 0, 满意目标: 5, 偏好命中: [], 等级加成已用: false, 有效楼数: 1, 已退出: false,
+  const 现场 = {
+    场景: '201', 妻在场: ['201'], 实际尺度: { 201: 3 }, 资源计费: true,
   };
-  绑定许曼君分居亲密场次(data);
-  结算许曼君分居亲密收尾(data, {
-    场次标识: session,
-    结束方式: '主动收尾',
-    参与者: {
-      201: { 满意度: 1, 满意目标: 5, 有效楼数: 1, 结束方式: '主动收尾', 时长评价: '太短' },
-    },
+  const 开场 = 结算成功现场楼(data, 开场前, {
+    ...现场, 楼层: 11, 行动: '回应她对今晚的安排', 正文: '许曼君和玩家开始了双方约定的亲密互动。',
+    本楼事件: o1.后续剧情.事件,
   });
+  assert.equal(开场.性爱开始, true);
+  assert.equal(开场.性爱结束, false, '共同夜晚的开场必须留给玩家继续');
+  assert.equal(data.系统._性爱场景.状态, '进行中');
+  assert.equal(data.系统._许曼君分居.绑定亲密场次标识, data.系统._性爱场景.场次标识);
+  const 收尾 = 结算成功现场楼(data, 克隆(data), {
+    ...现场, 楼层: 12, 行动: '【亲密收尾:停下并收尾】', 正文: '两人依约结束。', 本楼事件: '',
+  });
+  assert.equal(收尾.性爱结束, true);
   assert.equal(data.系统._许曼君分居.共同夜晚状态, '已完成', '正常收束不再要求满意度与有效楼数双达标');
   assert.equal(data.系统._许曼君分居.留宿201权限, true);
-  data.系统._性爱场景 = Schema.parse({}).系统._性爱场景;
+  assert.equal(data.系统._性爱场景.状态, '空闲');
 }
 
 function 推进至私下决定(data = 推进至第三幕完成()) {

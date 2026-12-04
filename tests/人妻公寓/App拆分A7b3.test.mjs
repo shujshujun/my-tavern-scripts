@@ -386,7 +386,7 @@ test('useMuteMeeting 未改职责；App 仍只使用其既有 API，story-wrap/d
     '行动选项对两代录像带统一让位并避让硬决策',
   );
   assert.match(行动选项源码, /<template v-if="open">/, '行动选项组件根自持 v-if="open"');
-  assert.match(App源码, /:open="可输入 && !偷窥决策中"/, '监控硬决策关闭普通输入');
+  assert.match(App源码, /:open="可输入 && !偷窥决策中 && !现场剧情瓷砖\.some\(现场行动要求点选\)"/, '监控硬决策关闭普通输入');
   assert.match(回合输入源码, /v-if="open && decisionMode !== 'blocked'" class="quill"/, '游戏输入组件按决策类型自持门控');
   assert.match(App源码, /:actions="抽屉普通房间动作"/, '统一过滤后的普通房内动作经抽屉组件消费');
   assert.match(App源码, /:video-tape-active="录像带任一中"/, '两代录像带统一门控接线保持');

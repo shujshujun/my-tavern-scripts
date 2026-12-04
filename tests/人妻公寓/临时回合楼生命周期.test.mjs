@@ -534,11 +534,11 @@ test('E1 自定义输入框全链:组件 submit → App 发送/发出 → 玩家
   // App 层:模板把 submit 绑到 发送,发送 经 发出 发 人妻公寓:玩家行动
   assert.match(app, /@submit="发送"/);
   const 发出函数 = app.slice(app.indexOf('function 发出'), app.indexOf('async function 发送'));
-  assert.match(发出函数, /eventEmit\('人妻公寓:玩家行动', 文本\)/, '发出 必须发 人妻公寓:玩家行动 事件');
+  assert.match(发出函数, /eventEmit\('人妻公寓:玩家行动', 文本, 瓷砖\)/, '发出 必须发 人妻公寓:玩家行动 事件');
 
   // 脚本层:index 监听直达 执行回合,且 执行回合 创建真实消息而非只画游戏卷轴
   const 行动监听 = index.slice(index.indexOf("eventOn('人妻公寓:玩家行动'"), index.indexOf("eventOn('人妻公寓:重掷'"));
-  assert.match(行动监听, /执行回合\(行动\.trim\(\)\)/, '客户端 人妻公寓:玩家行动 事件必须直达 执行回合');
+  assert.match(行动监听, /void 执行回合\(行动\.trim\(\), \{ 安抚门牌 \}\)/, '客户端 人妻公寓:玩家行动 事件必须直达 执行回合');
   assert.match(主回合, /createChatMessages\(/, '主回合必须创建真实消息而非只画游戏卷轴');
   assert.match(主回合, /role: 'user'/);
   assert.match(主回合, /role: 'assistant'/);

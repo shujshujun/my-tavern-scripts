@@ -83,7 +83,7 @@ export function fixture(lines, task = '回应回国', playerName = '林舟', obs
     eventEmit: (...args) => e.events.push(args),
     setTimeout: resolve => { e.onDelay?.(); resolve(); return 0; },
   });
-  e.send = () => send('姐妹群', '林舟连续说了：知道了。', lease, { 仍有效: () => e.active });
+  e.send = 剧情选择 => send('姐妹群', '林舟连续说了：知道了。', lease, { 仍有效: () => e.active, 剧情选择 });
   e.messages = () => e.api.读库().消息.filter(m => m.会话 === '姐妹群');
   e.commit = () => {
     assert.equal(e.events.length, 1);

@@ -151,7 +151,7 @@ for (const relation of relations) {
       });
     }
     for (const [kind, body] of [['future-final', sample.future], ['original-negative-control', sample.oldNegative]]) {
-      test(`PLAY002 listener最终稿与重载重试/${relation}/${sample.theme}/${kind}`, async () => {
+      test(`PLAY002 旧档在途第二拍最终稿与重载重试/${relation}/${sample.theme}/${kind}`, async () => {
         const modelBodies = clone(bodies);
         modelBodies.D2[sample.theme] = body;
         const e = harness(modelBodies).lifecycleHost();
@@ -161,7 +161,7 @@ for (const relation of relations) {
         await e.click(actionFor(relation));
         assert.deepEqual(e.outcome, [true], '[FIXTURE] original D1 listener must succeed');
         const checkpoint = clone(account(e.state));
-        await e.click('把今天这件事做完');
+        await e.resumeLegacyD2();
         const txn = clone(e.state.系统._场景剧情事务);
         const observed = {
           finalDraftOutcome: [...e.outcome], checkpointUnchanged: isDeepStrictEqual(account(e.state), checkpoint),

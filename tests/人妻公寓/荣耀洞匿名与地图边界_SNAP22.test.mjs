@@ -24,7 +24,12 @@ function sceneHost(body, options = {}) {
   mountActualHostListeners(e);
   e.mvu = e.load('src/人妻公寓/脚本/游戏逻辑/mvuIO.ts');
   e.dispatch = async (action = '继续听隔板那边的动静。') => {
-    await e.ctx.eventEmit('人妻公寓:玩家行动', action);
+    const data = e.read(), 地点 = e.vars._场景.房间id;
+    const [tile] = e.load('src/人妻公寓/脚本/游戏逻辑/剧情行动瓷砖.ts').列出现场剧情瓷砖(data, 地点);
+    assert.ok(tile, '当前现场应该提供回应瓷砖');
+    await e.ctx.eventEmit('人妻公寓:玩家行动', action, {
+      id: tile.id, 地点, 楼: e.st.chat.length - 1, 时段: data.系统._绝对时段,
+    });
     for (let i = 0; i < 200 && (!e.rawCalls.length || e.mvu.MVU操作进行中()); i++) await ticks(1);
     assert.equal(e.rawCalls.length, 1, e.warnings.join('\n'));
     assert.equal(e.mvu.MVU操作进行中(), false, e.warnings.join('\n'));
@@ -32,6 +37,15 @@ function sceneHost(body, options = {}) {
   e.logs = () => e.vars._隔离事件?.日志 ?? [];
   return e;
 }
+
+test('隔间中手输与按钮相同的行动也不会代替一次点选', async () => {
+  const e = sceneHost('');
+  await e.ctx.eventEmit('人妻公寓:玩家行动', '回应隔间里的动静');
+  await ticks();
+  assert.equal(e.rawCalls.length, 0);
+  assert.equal(e.read().系统._荣耀洞拍, 0);
+  assert.equal(e.logs().length, 0);
+});
 
 test('SNAP22真实匿名继续稿照常推进当前拍和线程日志', async () => {
   const e = sceneHost('隔板那边传来轻轻的脚步声，你仍坐在洗手间的隔间内。');

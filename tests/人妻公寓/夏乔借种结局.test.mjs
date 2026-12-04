@@ -197,6 +197,40 @@ function 准备借种亲密(data = 建数据()) {
   return data;
 }
 
+test('101家庭计划能用现场瓷砖开始，正文含蓄也能按玩家选择收尾', () => {
+  const { 列出现场剧情瓷砖, 现场行动要求点选 } = require('../../src/人妻公寓/脚本/游戏逻辑/剧情行动瓷砖.ts');
+  const { 结算成功现场楼 } = require('../../src/人妻公寓/脚本/游戏逻辑/玩家资源系统.ts');
+  const data = 准备借种亲密();
+  assert.deepEqual(列出现场剧情瓷砖(data, '102'), []);
+  const tile = 列出现场剧情瓷砖(data, '101').find(项 => 项.文案 === '按约定继续家庭计划');
+  assert.ok(tile, '101的亲密阶段需要可点击的剧情行动');
+  assert.equal(现场行动要求点选(tile), false);
+  const step = (行动, 楼层) => 结算成功现场楼(data, structuredClone(data), {
+    行动, 正文: '两人按当面谈妥的安排继续。', 场景: '101', 本楼事件: '', 妻在场: ['101'],
+    实际尺度: { 101: 3 }, 楼层, 资源计费: true,
+  });
+  step(tile.行动, 22);
+  assert.equal(data.系统._性爱场景.当前行为, '阴道插入');
+  assert.deepEqual(列出现场剧情瓷砖(data, '101'), []);
+  const 收尾 = step('【亲密收尾:小屄】', 24);
+  assert.equal(借种结局已完成(data), true);
+  assert.match(收尾.提示, /借种.*结局已经完成/u);
+});
+
+test('101提前退出时向玩家显示结局票已恢复', () => {
+  const { 结算成功现场楼 } = require('../../src/人妻公寓/脚本/游戏逻辑/玩家资源系统.ts');
+  const data = 准备借种亲密();
+  const step = (行动, 楼层) => 结算成功现场楼(data, structuredClone(data), {
+    行动, 正文: '双方按约定行动。', 场景: '101', 本楼事件: '', 妻在场: ['101'],
+    实际尺度: { 101: 3 }, 楼层, 资源计费: true,
+  });
+  step('继续亲密', 22);
+  const 收尾 = step('【亲密收尾:小屄】', 24);
+  assert.equal(借种结局已完成(data), false);
+  assert.ok(data.背包.includes('借种'));
+  assert.match(收尾.提示, /场景票已恢复/u);
+});
+
 function 完成借种并读邀约(data = 建数据()) {
   assert.equal(拆除借种摄像头(data, '101', true, true).成功, true);
   assert.equal(确认借种监控断线(data, '302').成功, true);

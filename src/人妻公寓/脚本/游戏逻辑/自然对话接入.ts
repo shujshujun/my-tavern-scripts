@@ -1,3 +1,4 @@
+import { 当前已选剧情瓷砖, 列出剧情行动瓷砖 } from './剧情行动瓷砖';
 import type { SchemaType } from '../../schema';
 import {
   type 对话观察请求, type 对话观察记录, type 自然对话类别,
@@ -66,6 +67,13 @@ export function 构造自然场景请求(
   };
 }
 
+/** 刷新时旧版已发出的生成仍可收口，新选项直接由场景事务授权。 */
+export function 旧档在途观察请求(data: SchemaType, 事件: string, 行动: string, 正文: string, 分支: string, 批次: string) {
+  const 票 = data.系统._场景剧情事务;
+  return 票?.id && 票.状态 === '生成中' && 票.内容 === 事件 && !票.瓷砖选择
+    ? 构造自然场景请求(data, 事件, 行动, 正文, 分支, 批次) : null;
+}
+
 export function 构造安抚观察请求(
   data: SchemaType, 门牌: string | null, 玩家行动: string, 正文: string, 分支: string, 批次: string,
 ): 对话观察请求 | null {
@@ -131,7 +139,12 @@ export async function 观察自然场景(
 }
 
 export function 本轮自然事件可提交(data: SchemaType, 事件: string): boolean {
-  if (!自然场景类别(事件)) return true;
+  if (当前已选剧情瓷砖(data, 事件)) return true;
+  if (!自然场景类别(事件)) {
+    const 票 = data.系统._场景剧情事务;
+    // 旧版已发出的现场请求可以按原规则收尾。新请求在入口核对点击凭据后才会激活。
+    return !列出剧情行动瓷砖(data, 事件).length || (票.内容 === 事件 && 票.状态 === '生成中' && !票.瓷砖选择);
+  }
   const 记录 = 读取自然对话记录(data);
   return !!记录 && 记录.请求.事件 === 事件 && 记录.请求.阶段 === `${data.系统._场景剧情事务.id}:${事件}` && 自然对话可提交(记录);
 }
@@ -141,7 +154,9 @@ export function 自然事件已识别(data: SchemaType, 事件: string): boolean
   return !!自然场景类别(事件) && 本轮自然事件可提交(data, 事件);
 }
 
-export function 读取自然玩家选择(data: SchemaType, 键: string): string | null {
+export function 读取自然玩家选择(data: SchemaType, 键: string, 事件 = data.系统._场景剧情事务.内容): string | null {
+  const 选择 = 当前已选剧情瓷砖(data, 事件);
+  if (选择) return 选择.id === '承接' ? null : 选择.id;
   const 记录 = 读取自然对话记录(data);
   if (!记录 || !自然对话可提交(记录)) return null;
   return 记录.结果?.选择[键]?.值 ?? null;

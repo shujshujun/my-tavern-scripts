@@ -79,10 +79,14 @@ const 已警告浏览器镜像写入失败 = new Set<'sessionStorage' | 'localSt
 
 type 浏览器镜像存储 = 'sessionStorage' | 'localStorage';
 
-function 是普通对象(值: unknown): 值 is Record<string, unknown> {
+/** 酒馆父窗口和手机 iframe 各有自己的 Object.prototype，两边读出的 JSON 记录都有效。 */
+export function 是普通对象(值: unknown): 值 is Record<string, unknown> {
   if (值 === null || typeof 值 !== 'object' || Array.isArray(值)) return false;
   const 原型 = Object.getPrototypeOf(值);
-  return 原型 === Object.prototype || 原型 === null;
+  if (原型 === null || 原型 === Object.prototype) return true;
+  const 构造 = Object.getOwnPropertyDescriptor(原型, 'constructor')?.value;
+  return typeof 构造 === 'function' && 构造.prototype === 原型 &&
+    Function.prototype.toString.call(构造) === Function.prototype.toString.call(Object);
 }
 
 function 安全修订(值: unknown): number {

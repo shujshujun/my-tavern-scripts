@@ -138,7 +138,7 @@ test('失败入口优先于旧回合按钮；生成中与成功后都提供明�
 test('App 在发送前持久化，失败时可从缓存回补，成功与重开时清理', () => {
   assert.match(
     App源码,
-    /function 发出\(文本: string\)[\s\S]*?保存待恢复行动\(文本\);[\s\S]*?eventEmit\('人妻公寓:玩家行动', 文本\)/,
+    /function 发出\(文本: string, 瓷砖\?: 现场瓷砖凭据\)[\s\S]*?保存待恢复行动\(文本, 瓷砖\);[\s\S]*?eventEmit\('人妻公寓:玩家行动', 文本, 瓷砖\)/,
   );
   assert.match(App源码, /onMounted\(\(\) => \{[\s\S]*?恢复失败行动\(\);/);
   assert.match(

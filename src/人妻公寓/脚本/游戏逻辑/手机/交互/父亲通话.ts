@@ -1,3 +1,4 @@
+import { 当前视频通话瓷砖 } from '../手机剧情瓷砖';
 import type { SchemaType } from '../../../../schema';
 import {
   双重继承后家常报表前缀,
@@ -192,7 +193,7 @@ function 父亲通话主题(通话: 父亲通话状态): string {
  */
 async function 持久修改父亲通话(
   通话标识: string,
-  修改: (通话: 父亲通话状态) => boolean,
+  修改: (通话: 父亲通话状态, data: SchemaType) => boolean,
   预期聊天ID = 当前聊天ID(),
   预期时间线世代 = 当前时间线切换世代(),
 ): Promise<父亲通话写结果> {
@@ -209,7 +210,7 @@ async function 持久修改父亲通话(
         const { raw, data } = 有效;
         const 通话 = 活动父亲通话(data);
         if (!通话 || 通话.标识 !== 通话标识) return { 状态: 通话 ? _.cloneDeep(通话) : null, 已写: false };
-        if (!修改(通话)) return { 状态: _.cloneDeep(通话), 已写: false };
+        if (!修改(通话, data)) return { 状态: _.cloneDeep(通话), 已写: false };
         if (!请求仍在原时间线()) return { 状态: null, 已写: false };
         await 脚本写入(raw, data);
         捕获保护快照(data);
@@ -466,7 +467,7 @@ async function 推进父亲回复(预期聊天ID = 当前聊天ID(), 回复请�
   }
 }
 
-export async function 通话应答(文: string): Promise<boolean> {
+export async function 通话应答(文: string, 视频选择?: string): Promise<boolean> {
   const 预期聊天ID = 当前聊天ID();
   const 预期时间线世代 = 当前时间线切换世代();
   if (!父亲请求仍在原时间线(预期聊天ID, 预期时间线世代)) return false;
@@ -495,8 +496,13 @@ export async function 通话应答(文: string): Promise<boolean> {
   try {
     const 结果 = await 持久修改父亲通话(
       通话.标识,
-      最新 => {
+      (最新, data) => {
         if (最新.状态 !== '通话中' || 最新.待回复.序号 > 0) return false;
+        if (是母亲视频父亲通话(data) || 视频选择 !== undefined) {
+          const 当前 = 当前视频通话瓷砖(data);
+          if (!当前 || 当前.id !== 视频选择) return false;
+          文 = 当前.行动;
+        }
         最新.记录.push({ 谁: '我', 文 });
         if (是最终回答) {
           最新.待回复 = { 序号: 0, 玩家说: '' };

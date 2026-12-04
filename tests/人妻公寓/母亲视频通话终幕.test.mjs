@@ -105,7 +105,7 @@ test('现有小手机承担视频来电和CG背景，未发布素材不会请求
   assert.match(通话页源码, /母亲视频通话CG图片/);
   assert.match(通话页源码, /重新演绎本轮现场正文/);
   assert.match(通话页源码, /读取母亲视频通话草稿/);
-  assert.match(通话页源码, /保存母亲视频通话草稿/);
+  assert.match(通话页源码, /通话应答\(选项\.行动, 选项\.id\)/);
   assert.match(通话页源码, /清除母亲视频通话草稿/);
   assert.match(通话页源码, /终幕已接管输入/);
   assert.match(草稿源码, /sessionStorage/);
