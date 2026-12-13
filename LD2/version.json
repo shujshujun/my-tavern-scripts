@@ -1,0 +1,11 @@
+{
+  "project": "LD2",
+  "version": "0.1.0-test",
+  "entry": "game.js",
+  "images": {
+    "repository": "shujun8520-design/qgy-assets",
+    "commit": "db4bff8a0f7c28323bf48729140c868acd80564d",
+    "base": "LD2/",
+    "count": 91
+  }
+}
