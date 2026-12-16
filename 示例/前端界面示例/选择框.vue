@@ -44,7 +44,10 @@ async function handleClick(item: RoleplayOption) {
 }
 </script>
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> dad016e2cc207bf2c1b828b30b83f1a7d13469fb
 <style lang="scss" scoped>
 .roleplay_options {
   &_back {
