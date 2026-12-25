@@ -1,0 +1,14 @@
+{
+  "project": "LD2",
+  "version": "0.2.0-test",
+  "images": {
+    "repository": "shujun8520-design/qgy-assets",
+    "commit": "ebf63cc6da2099cea48e959382b67e632524c97d",
+    "count": 251,
+    "base": "LD2/family/"
+  },
+  "integrity": {
+    "game.js": "sha384-bOTVcIWfNSQ5W03j51XcAAs2Nnbx/AmJFXgG6N0dm7s96bTGhf2rEYFKBZxp5vCC",
+    "storage.js": "sha384-D1vkSA4cIO2w5byCQgGUwghrSf7GMOYFR9XpPol5OMuQNTYr6WMPj7hXj3oDEirj"
+  }
+}
